@@ -201,7 +201,7 @@
   color-scheme: light;
 }
 
-/* Pages on a tab root leave room for the fixed tab bar. */
+/* Pages with the tab bar leave room for it. */
 html:has(.app-tabbar) {
   --tabbar-h: calc(58px + var(--safe-bottom));
 }
@@ -780,16 +780,18 @@ html[data-nav='back']::view-transition-new(root) {
   animation-name: vt-shift-in;
 }
 
-/* tab: quick crossfade; the tab bar stays put */
+/* The tab bar stays put while pages move under it (and fades on pages without it). */
+.app-tabbar {
+  view-transition-name: tabbar;
+}
+
+/* tab: quick crossfade */
 html[data-nav='tab']::view-transition-old(root),
 html[data-nav='tab']::view-transition-new(root),
 html[data-nav='tab']::view-transition-group(tabbar),
 html[data-nav='tab']::view-transition-old(tabbar),
 html[data-nav='tab']::view-transition-new(tabbar) {
   animation-duration: var(--dur-fast);
-}
-html[data-nav='tab'] .app-tabbar {
-  view-transition-name: tabbar;
 }
 
 @keyframes vt-slide-in {

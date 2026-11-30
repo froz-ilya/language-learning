@@ -5,7 +5,7 @@
   import { reducedMotion } from '../lib/motion';
   import { route, switchTab } from '../lib/router.svelte';
 
-  /** iOS-style bottom tab bar, shown on the five tab roots (App.svelte decides). */
+  /** iOS-style bottom tab bar; each tab keeps its pages (router: switchTab). App.svelte decides where it shows. */
   const TABS = [
     {
       path: '/',
@@ -46,7 +46,7 @@
   });
 
   function select(path: string) {
-    if (route.path === path) {
+    if (route.path === path && route.tab === path) {
       // Tapping the active tab scrolls back to the top, like iOS.
       window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
       return;
@@ -57,7 +57,7 @@
 
 <nav class="app-tabbar" aria-label={t('shell.tab.nav')}>
   {#each TABS as tab (tab.path)}
-    {@const active = route.path === tab.path}
+    {@const active = route.tab === tab.path}
     <a
       href="#{tab.path}"
       class="tab"

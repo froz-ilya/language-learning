@@ -211,7 +211,7 @@
   /* Always in reach, as on a stage page. */
   .continue {
     position: sticky;
-    bottom: calc(var(--safe-bottom) + 8px);
+    bottom: calc(max(var(--safe-bottom), var(--tabbar-h)) + 8px);
     z-index: 2;
     margin-top: 20px;
   }

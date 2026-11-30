@@ -1,6 +1,6 @@
 <script lang="ts">
   // ROUTE TABLE (shell agent: keep the routes; restyle the shell — tab bar, transitions, hosts).
-  import { route, isTabRoot } from './lib/router.svelte';
+  import { route, showsTabBar } from './lib/router.svelte';
   import { online } from './lib/online.svelte';
   import { showToast } from './lib/ui/dialogs.svelte';
   import { checkBackupReminder } from './lib/backupReminder';
@@ -41,7 +41,8 @@
   import GrammarCheat from './routes/GrammarCheat.svelte';
 
   /*
-   * Routes (hash based). Tab roots (show the bottom tab bar): /, /library, /levels, /grammar, /read.
+   * Routes (hash based). Tab roots: /, /library, /levels, /grammar, /read. The tab bar shows on every page but sessions
+   * and editors (showsTabBar in lib/router).
    *   /                         Today: one big "Start" (smart session over smart/today), shortcuts
    *   /library                  Library: user folders + unfiled sets, progress bars
    *   /levels                   Levels: A1…C2 cards with progress rings
@@ -123,7 +124,7 @@
     return parts.length >= 3 && parts.at(-1) === 'practice' ? GrammarPractice : GrammarTopic;
   }
   const Page = $derived(route.parts[0] === 'grammar' ? grammarPage(route.parts) : (ROUTES[route.parts[0] as keyof typeof ROUTES] ?? Home));
-  const onTabRoot = $derived(isTabRoot(route.path));
+  const tabBar = $derived(showsTabBar(route.path));
 </script>
 
 {#if !online.value}
@@ -136,7 +137,7 @@
   {/key}
 </div>
 
-{#if onTabRoot}
+{#if tabBar}
   <TabBar />
 {/if}
 

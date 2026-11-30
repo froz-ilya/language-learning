@@ -207,7 +207,7 @@
   .to-index {
     position: fixed;
     right: 16px;
-    bottom: calc(var(--safe-bottom) + 16px);
+    bottom: calc(max(var(--safe-bottom), var(--tabbar-h)) + 16px);
     z-index: 20;
     background: var(--surface);
     box-shadow: var(--shadow);

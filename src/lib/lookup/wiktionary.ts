@@ -63,6 +63,8 @@ export interface WikiEntry {
   phrases?: WikiPhrase[];
   /** For inflected forms ("ging", "Häuser"): the dictionary form. */
   lemma?: string;
+  /** The lemma's part of speech when the page names it ("beschied" → "bescheiden#Verb"). */
+  lemmaPos?: Pos;
   /**
    * Nouns whose articles differ in meaning ("der See" lake, "die See" sea): one entry per
    * article in page order; the entry's own genders/plural/translations/examples are the
@@ -759,9 +761,14 @@ function parseTranslations(body: string, lang: Lang, refl: Set<number> = new Set
   return { plain: plain.length ? plain : all, reflexive: pickMeanings(senses.filter((s) => refl.has(s.n)), marginal) };
 }
 
-function lemmaOf(body: string): string | undefined {
+/** "{{Grundformverweis Konj|bescheiden#Verb}}" → "bescheiden" and the part of speech, Verb. */
+function lemmaOf(body: string): { lemma: string; pos?: Pos } | undefined {
   const m = body.match(/\{\{Grundformverweis[^|}]*\|([^|}]+)/);
-  return m?.[1].trim();
+  if (!m) return undefined;
+  const [lemma, anchor] = m[1].split('#').map((x) => x.trim());
+  if (!lemma) return undefined;
+  const pos = anchor ? posOf([anchor]) : 'other';
+  return pos === 'other' ? { lemma } : { lemma, pos };
 }
 
 /** "{{Schweizer und Liechtensteiner Schreibweise|Genießer|…}}" → "Genießer". */
@@ -779,10 +786,10 @@ function firstValue(params: Record<string, string>, keys: string[]): string {
 }
 
 /** Parse a page's wikitext into a German dictionary entry (null if the page has no German section). */
-export function parseEntry(title: string, wikitext: string): WikiEntry | null {
+export function parseEntry(title: string, wikitext: string, preferPos?: Pos): WikiEntry | null {
   const section = germanSection(wikitext);
   if (!section) return null;
-  const pointer = (lemma: string): WikiEntry => ({
+  const pointer = (lemma: string, lemmaPos?: Pos): WikiEntry => ({
     title,
     pos: 'other',
     genders: [],
@@ -793,6 +800,7 @@ export function parseEntry(title: string, wikitext: string): WikiEntry | null {
     translations: { en: [], ru: [] },
     examples: [],
     lemma,
+    ...(lemmaPos ? { lemmaPos } : {}),
   });
   // The Swiss spelling ("Geniesser", "Strasse") points to the standard one (Genießer, Straße),
   // whether or not the page has entries of its own.
@@ -804,9 +812,13 @@ export function parseEntry(title: string, wikitext: string): WikiEntry | null {
   // Inflected-form pages ("ging", "Häuser", "gegangen") only point to the lemma.
   const lemmaBlock = blocks.find((b) => INFLECTED.test(b.header) && lemmaOf(b.body));
   const lexical = blocks.filter((b) => !INFLECTED.test(b.header));
-  if (lexical.length === 0 && lemmaBlock) return pointer(lemmaOf(lemmaBlock.body)!);
+  if (lexical.length === 0 && lemmaBlock) {
+    const l = lemmaOf(lemmaBlock.body)!;
+    return pointer(l.lemma, l.pos);
+  }
 
-  const main = lexical[0];
+  // A form page may say which part of speech it belongs to ("bescheiden" verb, not adjective).
+  const main = lexical.find((b) => preferPos && posOf(wortarten(b.header)) === preferPos) ?? lexical[0];
   const pos = posOf(wortarten(main.header));
   // Blocks of the same part of speech are merged ("die Bank" bench + bank, der/das Teil);
   // noun blocks whose article and meaning both differ ("der See", "die See") are articles.

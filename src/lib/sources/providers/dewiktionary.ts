@@ -87,7 +87,7 @@ export async function wikiDetails(parsed: ParsedTerm, src: WikiSource, signal?: 
   if (entry?.lemma && entry.lemma !== entry.title) {
     inflected = true;
     const wikitext = await src.wikitext(entry.lemma, signal);
-    const lemmaEntry = wikitext === null ? null : parseEntry(entry.lemma, wikitext);
+    const lemmaEntry = wikitext === null ? null : parseEntry(entry.lemma, wikitext, entry.lemmaPos);
     if (lemmaEntry && !lemmaEntry.lemma) {
       entry = lemmaEntry;
       lemmaOf = term;

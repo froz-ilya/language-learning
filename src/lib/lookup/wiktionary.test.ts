@@ -449,3 +449,27 @@ describe('Swiss spellings', () => {
     expect(parseEntry('Geniesser', page)?.lemma).toBe('Genießer');
   });
 });
+
+describe('form pages that name the part of speech', () => {
+  const form =
+    '== beschied ({{Sprache|Deutsch}}) ==\n=== {{Wortart|Konjugierte Form|Deutsch}} ===\n{{Grundformverweis Konj|bescheiden#Verb}}';
+  const lemma = [
+    '== bescheiden ({{Sprache|Deutsch}}) ==',
+    '=== {{Wortart|Adjektiv|Deutsch}} ===',
+    '{{Übersetzungen}}',
+    '*{{en}}: [1] {{Ü|en|modest}}',
+    '=== {{Wortart|Verb|Deutsch}} ===',
+    '{{Übersetzungen}}',
+    '*{{en}}: [1] {{Ü|en|notify}}',
+  ].join('\n');
+
+  it('point to the word without the anchor', () => {
+    expect(parseEntry('beschied', form)).toMatchObject({ lemma: 'bescheiden', lemmaPos: 'verb' });
+    expect(parseEntry('ging', fixture('ging'))?.lemmaPos).toBeUndefined();
+  });
+
+  it('pick that part of speech on the lemma page', () => {
+    expect(parseEntry('bescheiden', lemma)?.pos).toBe('adj');
+    expect(parseEntry('bescheiden', lemma, 'verb')?.pos).toBe('verb');
+  });
+});

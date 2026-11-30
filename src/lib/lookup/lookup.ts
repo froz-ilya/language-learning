@@ -943,6 +943,8 @@ async function prepare(input: string, lang: Lang, asTyped = false): Promise<Prep
   const cached = await readCache(key);
   // Rows from before a missing translation kept a lookup out of the cache: looked up again.
   if (cached.result && allExamples(cached.result).some(untranslated)) return { parsed, key, cached: null };
+  // Rows from before form pages' "bescheiden#Verb" links were read as a word and a part of speech.
+  if (cached.result?.term.includes('#')) return { parsed, key, cached: null };
   // "See" and "die See" share the row: it holds the first article; a typed one is picked here.
   const result = cached.result ? preferArticle(withListPrepsOf(cached.result), parsed.genders) : null;
   return { parsed, key, cached: cached.hit ? { ...NONE, result, via: cached.via, fromCache: true } : null };

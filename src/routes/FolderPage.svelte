@@ -85,7 +85,7 @@
       <button class="btn btn-primary btn-block" onclick={() => go('/library')}>{t('library.backToLibrary')}</button>
     </EmptyState>
   {:else}
-    <Header title={folder ? systemName(folder.name) : ''} subtitle={tn('common.sets', sets.length)} backTo="/library">
+    <Header title={folder ? systemName(folder.name) : ''} subtitle={tn('common.sets', sets.length)} backTo="/library" sticky>
       {#snippet actions()}
         {#if folder}
           <button class="icon-btn" aria-label={t('folder.actions')} onclick={menu}><Icon name="more" /></button>

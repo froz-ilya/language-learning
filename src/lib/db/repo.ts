@@ -133,6 +133,13 @@ export async function setsInFolder(folderId: number, order: 'newest' | 'name' = 
   return (await sets.sortBy('createdAt')).reverse();
 }
 
+/** The sets of this set's folder (itself included), in the order its folder or level page lists them. */
+export async function siblingSets(set: WordSet): Promise<WordSet[]> {
+  if (!set.folderId) return [set];
+  const sets = await setsInFolder(set.folderId);
+  return set.level ? sets.sort((a, b) => a.id! - b.id!) : sets; // a level's install order = topic order
+}
+
 /** User folders only (level preset folders are shown on the Levels tab). */
 export async function allFolders(): Promise<Folder[]> {
   return (await db.folders.orderBy('name').toArray()).filter((f) => !f.level);

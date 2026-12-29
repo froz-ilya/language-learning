@@ -54,6 +54,8 @@
   --dur-slow: 450ms;
   /* Height of the bottom tab bar incl. safe area; 0 on pages without it (see TabBar). */
   --tabbar-h: 0px;
+  /* Height of the offline banner incl. safe area; 0 while online (set in App.svelte). */
+  --offline-h: 0px;
 }
 
 /*

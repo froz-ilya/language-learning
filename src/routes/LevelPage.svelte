@@ -166,7 +166,7 @@
     <Header title={t('levelPage.title')} backTo="/levels" />
     <div class="empty">{t('levelPage.missing')}</div>
   {:else}
-    <Header title={levelName(code)} backTo="/levels">
+    <Header title={levelName(code)} backTo="/levels" sticky>
       {#snippet actions()}
         {#if data.value?.installed}
           <button class="icon-btn" aria-label={t('levelPage.actions')} onclick={menu}><Icon name="more" /></button>

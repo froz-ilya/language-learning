@@ -25,13 +25,13 @@
   import { dur, enter } from '../lib/motion';
   import { online } from '../lib/online.svelte';
   import { db } from '../lib/db/schema';
-  import { allFolders, cardsInSet, deleteCard, deleteSet, toggleStar, updateSet } from '../lib/db/repo';
+  import { allFolders, cardsInSet, deleteCard, deleteSet, siblingSets, toggleStar, updateSet } from '../lib/db/repo';
   import { isHard, progressOf, reviewsFor, setKnown, statusOf, STATUS_LABELS, type WordStatus } from '../lib/progress';
   import { displayPlural, displayVerbForms, speakableTerm } from '../lib/german/articles';
   import { cancelFill, fillJob, fillSet } from '../lib/fill/runner.svelte';
   import { chooseAction, confirmAction, promptText, showToast, undoToast, type ActionItem } from '../lib/ui/dialogs.svelte';
   import { primeKeyboard } from '../lib/ui/keyboard';
-  import type { Card } from '../lib/types';
+  import type { Card, WordSet } from '../lib/types';
   import type { PickedFrom } from '../lib/words/cardDraft.svelte';
 
   const id = Number(route.parts[1]);
@@ -39,11 +39,12 @@
   const data = live(async () => {
     const set = await db.sets.get(id);
     const [cards, folders] = await Promise.all([cardsInSet(id), allFolders()]);
+    const siblings = set ? await siblingSets(set) : [];
     cards.sort((a, b) => a.createdAt - b.createdAt || a.id! - b.id!);
     const reviews = await reviewsFor(cards);
     const status = new Map(cards.map((c) => [c.id!, statusOf(c, reviews.get(c.id!))]));
     const hard = new Set(cards.filter((c) => isHard(c, reviews.get(c.id!))).map((c) => c.id!));
-    return { set, cards, folders, status, hard, progress: progressOf(cards, reviews) };
+    return { set, siblings, cards, folders, status, hard, progress: progressOf(cards, reviews) };
   });
 
   const set = $derived(data.value?.set);
@@ -104,13 +105,24 @@
     );
   });
 
-  const title = $derived(set ? set.topic || systemName(set.name) : '');
+  const titleOf = (s: WordSet) => s.topic || systemName(s.name);
+  const title = $derived(set ? titleOf(set) : '');
   const subtitle = $derived(
     [tn('common.words', cards.length), set?.level ? t('common.level', { code: set.level }) : folder && systemName(folder.name)]
       .filter(Boolean)
       .join(' · '),
   );
   const backTo = $derived(set?.level ? `/level/${set.level}` : set?.folderId ? `/folder/${set.folderId}` : '/library');
+
+  // ---------- Previous / next set of the folder ----------
+
+  const siblings = $derived(data.value?.siblings ?? []);
+  const position = $derived(siblings.findIndex((s) => s.id === id));
+  const prevSet = $derived(siblings[position - 1]);
+  const nextSet = $derived(siblings[position + 1]);
+
+  // Replaces this page, so Back still leads to the folder, not through every set looked at.
+  const openSet = (s: WordSet | undefined) => s && replace(`/set/${s.id}`);
 
   // ---------- Fill missing details ----------
 
@@ -187,6 +199,8 @@
 
   /** Open the add panel with the keyboard already up (it has to be opened during the tap). */
   function addWord() {
+    // The header's "+" is in reach anywhere in the list; the panel opens at the top.
+    window.scrollTo(0, 0);
     primeKeyboard();
     filter = 'all';
     query = '';
@@ -362,6 +376,18 @@
   </SwipeRow>
 {/snippet}
 
+{#snippet siblingNav()}
+  <nav class="siblings" aria-label={t('set.siblings')}>
+    <button disabled={!prevSet} aria-label={prevSet ? t('set.previous', { name: titleOf(prevSet) }) : t('set.noPrevious')} onclick={() => openSet(prevSet)}>
+      <Icon name="back" size={18} /><span class="sib-name">{prevSet ? titleOf(prevSet) : ''}</span>
+    </button>
+    <span class="pos">{position + 1} / {siblings.length}</span>
+    <button class="next" disabled={!nextSet} aria-label={nextSet ? t('set.next', { name: titleOf(nextSet) }) : t('set.noNext')} onclick={() => openSet(nextSet)}>
+      <span class="sib-name">{nextSet ? titleOf(nextSet) : ''}</span><Icon name="chevron" size={18} />
+    </button>
+  </nav>
+{/snippet}
+
 <div class="page">
   {#if data.value && !set}
     <Header title={t('common.set')} backTo="/library" />
@@ -369,7 +395,7 @@
       <button class="btn btn-primary btn-block" onclick={() => go('/library')}>{t('library.backToLibrary')}</button>
     </EmptyState>
   {:else}
-    <Header {title} {subtitle} {backTo}>
+    <Header {title} {subtitle} {backTo} sticky below={siblings.length > 1 && !adding ? siblingNav : undefined}>
       {#snippet actions()}
         {#if set}
           {#if adding}
@@ -521,6 +547,47 @@
 </div>
 
 <style>
+  .siblings {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .siblings button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .siblings .next {
+    justify-content: flex-end;
+  }
+  .siblings button:disabled {
+    color: var(--faint);
+    opacity: 0.5;
+    cursor: default;
+  }
+  .siblings button > :global(svg) {
+    flex-shrink: 0;
+  }
+  .sib-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pos {
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
   .grow {
     flex: 1;
     min-width: 0;

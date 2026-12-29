@@ -110,6 +110,12 @@
     if (await syncLevels(settings.lang)) showToast(t('shell.levelsUpdated'));
   });
 
+  // Sticky page headers sit below the offline banner, however many lines it takes.
+  let offlineHeight = $state(0);
+  $effect(() => {
+    document.documentElement.style.setProperty('--offline-h', `${online.value ? 0 : offlineHeight}px`);
+  });
+
   // Example sentences of words added from a text: those added offline, once the network is back.
   $effect(() => {
     if (online.value) void translateArticleExamples(settings.lang);
@@ -128,7 +134,7 @@
 </script>
 
 {#if !online.value}
-  <div class="offline">{t('shell.offline')}</div>
+  <div class="offline" bind:offsetHeight={offlineHeight}>{t('shell.offline')}</div>
 {/if}
 
 <div class="route-view">
